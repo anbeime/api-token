@@ -9,7 +9,7 @@
 [![Redis](https://img.shields.io/badge/Redis-7+-DC382D.svg)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
 
-**一体化 AI 资源管理平台**
+**Unified AI Resource Management Platform**
 
 [English](README.md) | [中文](README_CN.md)
 
@@ -17,11 +17,11 @@
 
 ---
 
-## 项目概述
+## Overview
 
-TOPGO Platform 是企业级一体化 AI 资源管理平台，整合了 **智能调度引擎** 与 **统一API网关** 两大核心组件，为企业提供完整的 AI 资源供给与管理解决方案。
+TOPGO Platform is an enterprise-grade unified AI resource management platform, integrating **Intelligent Scheduling Engine** and **Unified API Gateway** to provide comprehensive AI resource supply and management solutions for enterprises.
 
-### 核心架构
+### Core Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -29,137 +29,137 @@ TOPGO Platform 是企业级一体化 AI 资源管理平台，整合了 **智能�
 ├─────────────────────────────────────────────────────────┤
 │  ┌─────────────────────┐    ┌─────────────────────────┐ │
 │  │  TOPGO Orchestrator │───→│   TOPGO Gateway        │ │
-│  │    (调度引擎)       │    │     (统一网关)          │ │
-│  │                     │    │                         │ │
-│  │ • 资源自动注册      │    │ • 智能路由              │ │
-│  │ • 健康探测与轮转    │    │ • 精准计费              │ │
-│  │ • 多维标签管理      │    │ • 用户管理              │ │
-│  │ • 策略编排          │    │ • 负载均衡              │ │
+│  │  (Scheduling Engine)│    │    (API Gateway)      │ │
+│  │                     │    │                        │ │
+│  │ • Auto Registration │    │ • Smart Routing        │ │
+│  │ • Health Detection │    │ • Usage Tracking       │ │
+│  │ • Multi-dim Tags   │    │ • User Management      │ │
+│  │ • Policy Engine    │    │ • Load Balancing       │ │
 │  └─────────────────────┘    └─────────────────────────┘ │
 └─────────────────────────────────────────────────────────┘
 ```
 
-| 组件 | 技术栈 | 功能 |
-|------|--------|------|
-| **Gateway** | Go + Vue | API 网关、计费、用户管理 |
-| **Orchestrator** | Python + Vue | 资源调度、轮转、同步 |
+| Component | Tech Stack | Function |
+|-----------|------------|----------|
+| **Gateway** | Go + Vue | API Gateway, Billing, User Management |
+| **Orchestrator** | Python + Vue | Resource Scheduling, Rotation, Sync |
 
-## 快速部署
+## Quick Start
 
-### Docker Compose (推荐)
+### Docker Compose (Recommended)
 
 ```bash
-# 克隆项目
+# Clone project
 git clone https://gitee.com/anbeime/api-token.git
 cd api-token
 
-# 启动完整平台 (Gateway + Orchestrator)
+# Start complete platform (Gateway + Orchestrator)
 docker compose up -d
 ```
 
-访问 http://localhost:8080 (Gateway) 和 http://localhost:8787 (Orchestrator)
+Visit http://localhost:8080 (Gateway) and http://localhost:8787 (Orchestrator)
 
-### 分别部署
+### Deploy Separately
 
-**Gateway (API 网关):**
+**Gateway (API Gateway):**
 ```bash
 cd backend
 docker compose up -d
 ```
 
-**Orchestrator (调度引擎):**
+**Orchestrator (Scheduling Engine):**
 ```bash
 cd orchestrator
 docker compose up -d
 ```
 
-## 核心功能
+## Core Features
 
-### TOPGO Gateway (统一API网关)
-- **多模型支持** - Claude、OpenAI (Codex)、Gemini
-- **资源凭证管理** - OAuth、API Key
-- **精准计费** - 用量级别追踪
-- **智能路由** - 基于 GEO 的动态路由
-- **用户管理** - API Key、套餐、充值
+### TOPGO Gateway (Unified API Gateway)
+- **Multi-Model Support** - Claude, OpenAI (Codex), Gemini
+- **Resource Credential Management** - OAuth, API Key
+- **Usage Tracking** - Usage-level tracking
+- **Smart Routing** - GEO-based dynamic routing
+- **User Management** - API Keys, Plans, Top-ups
 
-### TOPGO Orchestrator (智能调度引擎)
-- **自动注册** - 自动创建 AI 账号
-- **智能轮转** - 按可用量自动调度
-- **健康探测** - 实时监控资源状态
-- **策略编排** - 多维度路由策略
-- **Gateway 同步** - 自动推送资源到网关
+### TOPGO Orchestrator (Intelligent Scheduling Engine)
+- **Auto Registration** - Auto-create AI accounts
+- **Smart Rotation** - Auto-schedule by available quota
+- **Health Detection** - Real-time resource monitoring
+- **Policy Engine** - Multi-dimensional routing policies
+- **Gateway Sync** - Auto-push resources to gateway
 
-## 资源供给流程
+## Resource Supply Flow
 
 ```
-1. [Orchestrator] 自动注册/管理 AI 资源
+1. [Orchestrator] Auto register/manage AI resources
          ↓
-2. [Orchestrator] 探测资源健康度，打标签
+2. [Orchestrator] Detect health, add tags
          ↓
-3. [Orchestrator] 同步资源到 Gateway
+3. [Orchestrator] Sync resources to Gateway
          ↓
-4. [Gateway] 接收资源，提供 API 服务
+4. [Gateway] Receive resources, provide API services
          ↓
-5. [用户] 通过 API Key 调用 AI 服务
+5. [Users] Call AI services via API Keys
 ```
 
-## 项目结构
+## Project Structure
 
 ```
 api-token/
 ├── backend/              # TOPGO Gateway (Go)
-│   ├── cmd/server/       # 主入口
-│   ├── internal/         # 核心逻辑
-│   ├── frontend/         # Vue 前端
-│   └── deploy/           # 部署配置
+│   ├── cmd/server/       # Entry point
+│   ├── internal/         # Core logic
+│   ├── frontend/         # Vue frontend
+│   └── deploy/           # Deployment config
 │
-├── orchestrator/         # TOPGO Orchestrator (Python)
-│   ├── src/              # 核心逻辑
-│   ├── web/              # Vue 前端
-│   └── docs/             # 文档
+├── orchestrator/        # TOPGO Orchestrator (Python)
+│   ├── src/              # Core logic
+│   ├── web/              # Vue frontend
+│   └── docs/             # Documentation
 │
-├── docs/                 # 公共文档
-├── deploy/               # 公共部署配置
-└── docker-compose.yml    # 一体化部署
+├── docs/                 # Common docs
+├── deploy/               # Common deployment config
+└── docker-compose.yml    # Unified deployment
 ```
 
-## 环境配置
+## Environment Variables
 
-### Gateway 环境变量
-| 变量 | 说明 | 默认值 |
-|------|------|--------|
+### Gateway
+| Variable | Description | Default |
+|----------|--------------|---------|
 | `DATABASE_URL` | PostgreSQL | postgres://... |
 | `REDIS_URL` | Redis | redis://... |
-| `JWT_SECRET` | JWT 密钥 | 自动生成 |
-| `AUTO_SETUP` | 自动初始化 | true |
+| `JWT_SECRET` | JWT Secret | Auto-generated |
+| `AUTO_SETUP` | Auto setup | true |
 
-### Orchestrator 环境变量
-| 变量 | 说明 |
-|------|------|
-| `TOPGO_GATEWAY_URL` | Gateway API 地址 |
-| `TOPGO_GATEWAY_API_KEY` | Gateway 管理密钥 |
-| `MAIL_PROVIDER` | 邮箱服务配置 |
+### Orchestrator
+| Variable | Description |
+|----------|--------------|
+| `TOPGO_GATEWAY_URL` | Gateway API URL |
+| `TOPGO_GATEWAY_API_KEY` | Gateway Admin Key |
+| `MAIL_PROVIDER` | Mail service config |
 
-## 术语对照
+## Terminology
 
-| 旧术语 | 新术语 |
-|--------|--------|
-| 账号 | 资源实例 |
-| 订阅 | 资源包 |
-| 额度 | 可用量 |
-| 轮转 | 资源调度 |
-| 拼车 | 资源池 |
+| Old Term | New Term |
+|----------|----------|
+| Account | Resource Instance |
+| Subscription | Resource Package |
+| Quota | Available Usage |
+| Rotation | Resource Scheduling |
+| Carpool | Resource Pool |
 
-## 文档
+## Documentation
 
-- [GEO 智能路由架构](TOPGO_GEO_ARCHITECTURE.md)
-- [Gateway 部署指南](backend/deploy/README.md)
-- [Orchestrator 配置说明](orchestrator/docs/configuration.md)
+- [GEO Smart Routing Architecture](TOPGO_GEO_ARCHITECTURE.md)
+- [Gateway Deployment Guide](backend/deploy/README.md)
+- [Orchestrator Configuration](orchestrator/docs/configuration.md)
 
-## 许可证
+## License
 
 GNU Lesser General Public License v3.0 (LGPL-3.0)
 
 ---
 
-**TOPGO Platform** - 您的企业级 AI 资源管理解决方案
+**TOPGO Platform** - Your Enterprise AI Resource Management Solution
