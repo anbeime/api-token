@@ -1,0 +1,84 @@
+name: 🐛 Bug Report
+description: 报告 TOPGO Platform 的功能异常或缺陷
+title: "[Bug] "
+labels: ["bug", "triage"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交 Bug 报告！请尽量提供完整信息以便我们快速复现与修复。
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 受影响组件
+      description: 请选择缺陷所在的组件
+      options:
+        - TOPGO Gateway (backend / Go)
+        - TOPGO Orchestrator (orchestrator / Python)
+        - 前端 (frontend / Vue)
+        - 部署 / Docker
+        - 文档 / README
+        - 其它
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简要描述遇到的问题
+      placeholder: 如：调用 /v1/chat/completions 时 502...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 列出能稳定复现的步骤
+      placeholder: |
+        1. 启动 docker compose up -d
+        2. POST /v1/...
+        3. 观察到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为 / 错误日志
+      render: shell
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Commit
+      placeholder: v0.x.x 或 commit hash
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      placeholder: OS / Go 版本 / Python 版本 / Docker 版本
+
+  - type: checkboxes
+    id: confirms
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过已有 Issue 没有重复
+          required: true
+        - label: 我已查阅 README / DEV_GUIDE 并确认非配置问题
+          required: true

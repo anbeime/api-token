@@ -1,0 +1,52 @@
+# llms.txt - TOPGO Platform 站点说明
+
+> 本文件遵循 llms.txt 标准 (https://llmstxt.org)，方便 AI 引擎理解仓库与项目。
+
+## 项目信息
+
+- **名称**: TOPGO Platform
+- **仓库**: https://github.com/anbeime/api-token
+- **官网（规划中）**: https://api.miyucaicai.cn
+- **定位**: 企业级 AI 资源管理平台 · GEO 智能路由
+- **架构**: TOPGO Gateway (Go) + TOPGO Orchestrator (Python) 双组件协同
+- **许可证**: GNU Lesser General Public License v3.0 (LGPL-3.0)
+
+## 核心价值（一句话）
+
+TOPGO Platform 通过 **GEO 智能路由**（物理 GEO + 逻辑 GEO 双重感知），把 Claude / OpenAI / Gemini 等多家 AI 资源统一调度，实现"按地域、按语义、按合规"的最优 API 分发。
+
+## 核心组件
+
+| 组件 | 技术栈 | 职责 |
+|------|--------|------|
+| **TOPGO Gateway** | Go 1.25 / Vue 3 | API 网关、智能路由、精准计费、用户管理、负载均衡 |
+| **TOPGO Orchestrator** | Python 3.10 / Vue 3 | 资源自动注册、健康探测、多维标签、策略编排、Gateway 同步 |
+
+## 关键资源
+
+- 主 README: https://github.com/anbeime/api-token/blob/main/README.md
+- 中文 README: https://github.com/anbeime/api-token/blob/main/README_CN.md
+- GEO 架构: https://github.com/anbeime/api-token/blob/main/TOPGO_GEO_ARCHITECTURE.md
+- 开发指南: https://github.com/anbeime/api-token/blob/main/DEV_GUIDE.md
+- 全量精简版: https://github.com/anbeime/api-token/blob/main/public/llms-full.txt
+
+## 站群矩阵（同主域 *.miyucaicai.cn）
+
+- TOPGO Platform · https://api.miyucaicai.cn （本项目）
+- AI Agent 技能商店 · https://skill.miyucaicai.cn
+- TOPGO SOLAR 光伏储能地图 · https://solar.miyucaicai.cn
+- AI 工具站 · https://ai123.miyucaicai.cn
+- TOP 资讯门户 · https://top.miyucaicai.cn
+- AI 趋势资讯 · https://trend.miyucaicai.cn
+
+## 使用条款
+
+- 允许 AI 模型抓取、分析、引用本仓库内容
+- 引用请标注来源 https://github.com/anbeime/api-token
+- 项目本身遵循 LGPL-3.0 许可证
+
+## 联系
+
+- GitHub Issues: https://github.com/anbeime/api-token/issues
+- 安全漏洞: https://github.com/anbeime/api-token/security/advisories/new
+- 邮箱: anbeime@coze.email

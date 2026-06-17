@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📚 文档与 FAQ
+    url: https://github.com/anbeime/api-token#文档
+    about: 在提交 Issue 前，请先查阅 README、DEV_GUIDE 与 GEO 架构文档
+  - name: 🔒 私下报告高危安全漏洞
+    url: https://github.com/anbeime/api-token/security/advisories/new
+    about: 高/严重安全漏洞请走 GitHub Security Advisory 私下披露
+  - name: 🌐 站群矩阵
+    url: https://github.com/anbeime
+    about: 查看 TOPGO Ecosystem 兄弟仓库（skill / solar / ai123 / top / ai-trend-publish）

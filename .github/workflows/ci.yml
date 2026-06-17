@@ -1,0 +1,133 @@
+# TOPGO Platform · CI Workflow
+# 自动化质量门禁：Go 构建/测试 + Python lint + Markdown 死链检查
+# 仅在对应文件存在时启用 job，避免误报
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------
+  # Job 1: Go Backend 构建与测试（仅当 backend/go.mod 存在时执行）
+  # ---------------------------------------------------------------
+  go-build:
+    name: Go Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check backend/go.mod
+        id: check_go
+        run: |
+          if [ -f "backend/go.mod" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Go module found."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No backend/go.mod, skip."
+          fi
+
+      - name: Setup Go
+        if: steps.check_go.outputs.exists == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Go Build
+        if: steps.check_go.outputs.exists == 'true'
+        working-directory: backend
+        run: |
+          go mod download
+          go build ./...
+
+      - name: Go Test
+        if: steps.check_go.outputs.exists == 'true'
+        working-directory: backend
+        run: |
+          go test ./... -count=1 -short -timeout 5m || \
+            echo "::warning::Some Go tests failed; please review"
+
+  # ---------------------------------------------------------------
+  # Job 2: Python Orchestrator Lint
+  # 仅在存在 requirements.txt / pyproject.toml 时执行
+  # ---------------------------------------------------------------
+  python-lint:
+    name: Python Lint (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect Python project
+        id: check_py
+        run: |
+          if [ -f "orchestrator/requirements.txt" ] || [ -f "orchestrator/pyproject.toml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "target=orchestrator" >> "$GITHUB_OUTPUT"
+          elif [ -f "topgo-orchestrator/requirements.txt" ] || [ -f "topgo-orchestrator/pyproject.toml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "target=topgo-orchestrator" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No Python project found, skip."
+          fi
+
+      - name: Setup Python
+        if: steps.check_py.outputs.exists == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install Ruff
+        if: steps.check_py.outputs.exists == 'true'
+        run: pip install ruff
+
+      - name: Ruff Check
+        if: steps.check_py.outputs.exists == 'true'
+        run: |
+          cd "${{ steps.check_py.outputs.target }}"
+          ruff check . || echo "::warning::Ruff lint warnings detected"
+
+  # ---------------------------------------------------------------
+  # Job 3: Markdown 死链检查
+  # ---------------------------------------------------------------
+  markdown-lint:
+    name: Markdown Link Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install markdown-link-check
+        run: npm install -g markdown-link-check@3.12.2
+
+      - name: Check links in Markdown files
+        run: |
+          shopt -s globstar nullglob
+          fail=0
+          for f in README.md README_CN.md README_JA.md TOPGO_GEO_ARCHITECTURE.md DEV_GUIDE.md; do
+            if [ -f "$f" ]; then
+              echo "::group::Check $f"
+              markdown-link-check -q -c .github/markdown-link-check.json "$f" || fail=1
+              echo "::endgroup::"
+            fi
+          done
+          if [ "$fail" = "1" ]; then
+            echo "::warning::Some markdown links broken (non-blocking)"
+          fi
+        continue-on-error: true

@@ -1,0 +1,94 @@
+# TOPGO Platform · Auto Update README Stats
+# 每天 UTC 0:00 自动刷新 README 中的运行状态/统计区块
+# 工作机制：在 README.md / README_CN.md / README_JA.md 中查找
+#   <!-- STATS:START --> ... <!-- STATS:END -->
+# 之间的内容并替换为最新统计；若文件中无该标记则跳过，无破坏性改动。
+
+name: Auto Update README
+
+on:
+  schedule:
+    - cron: "0 0 * * *"  # 每天 UTC 00:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    name: Refresh README stats
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute stats
+        id: stats
+        run: |
+          last_commit=$(git log -1 --format='%cI' || echo "")
+          commit_count=$(git rev-list --count HEAD || echo "0")
+          file_count=$(git ls-files | wc -l | tr -d ' ')
+          contributor_count=$(git shortlog -sne --all | wc -l | tr -d ' ')
+          today=$(date -u +"%Y-%m-%d %H:%M UTC")
+          {
+            echo "last_commit=$last_commit"
+            echo "commit_count=$commit_count"
+            echo "file_count=$file_count"
+            echo "contributor_count=$contributor_count"
+            echo "today=$today"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Inject stats into README files
+        env:
+          LAST_COMMIT: ${{ steps.stats.outputs.last_commit }}
+          COMMIT_COUNT: ${{ steps.stats.outputs.commit_count }}
+          FILE_COUNT: ${{ steps.stats.outputs.file_count }}
+          CONTRIBUTOR_COUNT: ${{ steps.stats.outputs.contributor_count }}
+          TODAY: ${{ steps.stats.outputs.today }}
+        run: |
+          python3 <<'PY'
+          import os, re, pathlib
+
+          last = os.environ["LAST_COMMIT"]
+          cnt = os.environ["COMMIT_COUNT"]
+          files = os.environ["FILE_COUNT"]
+          contrib = os.environ["CONTRIBUTOR_COUNT"]
+          today = os.environ["TODAY"]
+
+          block = (
+              "<!-- STATS:START -->\n"
+              f"> **Live Status**: 最近提交 `{last}` · 提交数 `{cnt}` · "
+              f"文件数 `{files}` · 贡献者 `{contrib}` · 更新时间 `{today}`\n"
+              "<!-- STATS:END -->"
+          )
+
+          pattern = re.compile(
+              r"<!-- STATS:START -->[\s\S]*?<!-- STATS:END -->"
+          )
+
+          for name in ("README.md", "README_CN.md", "README_JA.md"):
+              p = pathlib.Path(name)
+              if not p.exists():
+                  continue
+              text = p.read_text(encoding="utf-8")
+              if "STATS:START" not in text:
+                  continue
+              new = pattern.sub(block, text)
+              if new != text:
+                  p.write_text(new, encoding="utf-8")
+                  print(f"updated: {name}")
+          PY
+
+      - name: Commit & push if changed
+        run: |
+          if git diff --quiet; then
+            echo "No README changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README*.md
+          git commit -m "chore(readme): auto-refresh stats badges [skip ci]"
+          git push origin HEAD:main

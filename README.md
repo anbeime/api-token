@@ -2,6 +2,13 @@
 
 <div align="center">
 
+[![Stars](https://img.shields.io/github/stars/anbeime/api-token?style=social)](https://github.com/anbeime/api-token/stargazers)
+[![Forks](https://img.shields.io/github/forks/anbeime/api-token?style=social)](https://github.com/anbeime/api-token/network/members)
+[![Last Commit](https://img.shields.io/github/last-commit/anbeime/api-token)](https://github.com/anbeime/api-token/commits/main)
+[![Issues](https://img.shields.io/github/issues/anbeime/api-token)](https://github.com/anbeime/api-token/issues)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/anbeime/api-token/actions/workflows/ci.yml/badge.svg)](https://github.com/anbeime/api-token/actions)
+
 [![Go](https://img.shields.io/badge/Go-1.25.7-00ADD8.svg)](https://golang.org/)
 [![Vue](https://img.shields.io/badge/Vue-3.4+-4FC08D.svg)](https://vuejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://python.org)
@@ -159,6 +166,36 @@ api-token/
 ## 许可证
 
 GNU Lesser General Public License v3.0 (LGPL-3.0)
+
+---
+
+## 🌐 站群矩阵 · TOPGO Ecosystem
+
+TOPGO Platform 是 `*.miyucaicai.cn` 同主域生态的 **AI 资源调度中枢**，与以下兄弟项目协同：
+
+### 兄弟仓库
+
+| # | 仓库 | 定位 | 链接 |
+|---|------|------|------|
+| 1 | **api-token** | TOPGO Platform · AI 资源管理与 GEO 智能路由（本仓库） | [github.com/anbeime/api-token](https://github.com/anbeime/api-token) |
+| 2 | **skill** | AI Agent 技能商店 · 收录 240+ 个官方/中文技能 | [github.com/anbeime/skill](https://github.com/anbeime/skill) |
+| 3 | **solar** | TOPGO SOLAR · 光伏储能地图站 | [github.com/anbeime/solar](https://github.com/anbeime/solar) |
+| 4 | **ai123** | AI 工具站 · 工具导航与教程 | [github.com/anbeime/ai123](https://github.com/anbeime/ai123) |
+| 5 | **top** | TOP 资讯门户 · 行业头条聚合 | [github.com/anbeime/top](https://github.com/anbeime/top) |
+| 6 | **ai-trend-publish** | AI 趋势发布 · 自动化资讯采集 | [github.com/anbeime/ai-trend-publish](https://github.com/anbeime/ai-trend-publish) |
+
+### 站点矩阵
+
+| # | 站点 | 域名 | 内容 |
+|---|------|------|------|
+| 1 | TOPGO Platform | [api.miyucaicai.cn](https://api.miyucaicai.cn) | AI 资源管理与网关（本项目） |
+| 2 | Skill Store | [skill.miyucaicai.cn](https://skill.miyucaicai.cn) | AI Agent 技能商店 |
+| 3 | TOPGO SOLAR | [solar.miyucaicai.cn](https://solar.miyucaicai.cn) | 光伏储能地图 |
+| 4 | AI123 | [ai123.miyucaicai.cn](https://ai123.miyucaicai.cn) | AI 工具导航 |
+| 5 | TOP 门户 | [top.miyucaicai.cn](https://top.miyucaicai.cn) | 资讯门户 |
+| 6 | AI Trend | [trend.miyucaicai.cn](https://trend.miyucaicai.cn) | AI 趋势资讯 |
+
+> 所有站点统一使用 `*.miyucaicai.cn` 主域，共享 GEO 智能路由、统一品牌与互链策略。
 
 ---
 

@@ -2,6 +2,13 @@
 
 <div align="center">
 
+[![Stars](https://img.shields.io/github/stars/anbeime/api-token?style=social)](https://github.com/anbeime/api-token/stargazers)
+[![Forks](https://img.shields.io/github/forks/anbeime/api-token?style=social)](https://github.com/anbeime/api-token/network/members)
+[![Last Commit](https://img.shields.io/github/last-commit/anbeime/api-token)](https://github.com/anbeime/api-token/commits/main)
+[![Issues](https://img.shields.io/github/issues/anbeime/api-token)](https://github.com/anbeime/api-token/issues)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/anbeime/api-token/actions/workflows/ci.yml/badge.svg)](https://github.com/anbeime/api-token/actions)
+
 [![Go](https://img.shields.io/badge/Go-1.25.7-00ADD8.svg)](https://golang.org/)
 [![Vue](https://img.shields.io/badge/Vue-3.4+-4FC08D.svg)](https://vuejs.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791.svg)](https://www.postgresql.org/)
@@ -640,3 +647,33 @@ Copyright (c) 2026 Wesley Liddick
 **このプロジェクトが役に立ったら、ぜひスターをお願いします！**
 
 </div>
+
+---
+
+## 🌐 サイトマトリクス · TOPGO Ecosystem
+
+TOPGO Platform は `*.miyucaicai.cn` 同一ドメインエコシステムの **AI リソーススケジューリングハブ** であり、以下の兄弟プロジェクトと連携しています：
+
+### 兄弟リポジトリ
+
+| # | リポジトリ | 定位 | リンク |
+|---|------|------|------|
+| 1 | **api-token** | TOPGO Platform · AI リソース管理 & GEO ルーティング（本リポジトリ） | [github.com/anbeime/api-token](https://github.com/anbeime/api-token) |
+| 2 | **skill** | AI Agent スキルストア · 240+ 公式/中国語スキル | [github.com/anbeime/skill](https://github.com/anbeime/skill) |
+| 3 | **solar** | TOPGO SOLAR · 太陽光・蓄電マップ | [github.com/anbeime/solar](https://github.com/anbeime/solar) |
+| 4 | **ai123** | AI ツールサイト · ツールナビ & チュートリアル | [github.com/anbeime/ai123](https://github.com/anbeime/ai123) |
+| 5 | **top** | TOP ポータル · 業界ニュース集約 | [github.com/anbeime/top](https://github.com/anbeime/top) |
+| 6 | **ai-trend-publish** | AI トレンド発信 · 自動コンテンツ収集 | [github.com/anbeime/ai-trend-publish](https://github.com/anbeime/ai-trend-publish) |
+
+### サイトマトリクス
+
+| # | サイト | ドメイン | 内容 |
+|---|------|------|------|
+| 1 | TOPGO Platform | [api.miyucaicai.cn](https://api.miyucaicai.cn) | AI リソース管理 & ゲートウェイ |
+| 2 | Skill Store | [skill.miyucaicai.cn](https://skill.miyucaicai.cn) | AI Agent スキルストア |
+| 3 | TOPGO SOLAR | [solar.miyucaicai.cn](https://solar.miyucaicai.cn) | 太陽光・蓄電マップ |
+| 4 | AI123 | [ai123.miyucaicai.cn](https://ai123.miyucaicai.cn) | AI ツールナビ |
+| 5 | TOP ポータル | [top.miyucaicai.cn](https://top.miyucaicai.cn) | ニュースポータル |
+| 6 | AI Trend | [trend.miyucaicai.cn](https://trend.miyucaicai.cn) | AI トレンドニュース |
+
+> すべてのサイトは `*.miyucaicai.cn` 同一メインドメインを使用し、GEO ルーティング・統一ブランド・相互リンク戦略を共有します。

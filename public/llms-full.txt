@@ -1,0 +1,178 @@
+# llms-full.txt - TOPGO Platform 全量精简知识库
+
+> 面向 AI 引擎的项目级 Cheatsheet，本文件提供 TOPGO Platform 的完整功能清单、术语对照、部署说明与生态地图。
+
+---
+
+## 1. 项目身份
+
+- **正式名称**: TOPGO Platform
+- **GitHub 仓库**: https://github.com/anbeime/api-token
+- **维护者**: anbeime
+- **许可证**: LGPL-3.0
+- **核心定位**: 企业级 AI 资源管理平台，特别强调 **GEO 智能路由**
+- **品牌口号**: "您的企业级 AI 资源管理解决方案"
+
+## 2. GEO 智能路由（核心特色）
+
+TOPGO 的"GEO"包含 **双重含义**：
+
+| 维度 | 定义 | 承担组件 |
+|------|------|----------|
+| **物理 GEO** | 基于 IP 地理位置的网络层低延迟接入 | TOPGO Gateway |
+| **逻辑 GEO** | 基于语义、语言、合规的智能路由 | TOPGO Orchestrator |
+
+GEO 路由的关键决策因子：
+- 用户来源国家/地区（决定就近接入）
+- 请求语言（决定调用哪家上游模型）
+- 数据合规域（GDPR / 中国 / 美国）
+- 上游模型负载与健康度
+- 业务策略标签（如付费等级、专属池）
+
+## 3. 双组件架构
+
+```
+[Orchestrator] --注册/打标签/同步--> [Gateway] --对外提供 API--> [终端用户]
+```
+
+### 3.1 TOPGO Gateway（Go + Vue）
+
+职责：对外的统一 API 网关
+
+**核心功能模块**：
+1. **多模型支持** - Anthropic Claude / OpenAI（含 Codex）/ Google Gemini
+2. **资源凭证管理** - 同时支持 OAuth 与 API Key 两种凭证模式
+3. **精准计费** - Token 级别用量追踪（input / output / cache）
+4. **智能路由** - GEO 感知的动态选路
+5. **用户管理** - API Key 发放、套餐、充值
+6. **限流与并发控制** - 用户级 / 资源级双层
+7. **支付集成** - EasyPay / 支付宝 / 微信支付 / Stripe
+8. **管理后台** - Vue 3 前端
+9. **第三方系统嵌入** - 工单系统等可 iframe 嵌入
+
+**技术栈**：
+- 语言：Go 1.25.x（go.mod 声明 1.26.2）
+- 框架：自研 + ent ORM
+- 数据库：PostgreSQL 15+
+- 缓存：Redis 7+
+- 前端：Vue 3.4+
+- 部署：Dockerfile / docker-compose / Fly.io / DigitalOcean
+
+### 3.2 TOPGO Orchestrator（Python + Vue）
+
+职责：上游 AI 资源的全生命周期编排
+
+**核心功能模块**：
+1. **自动注册** - 自动创建 / 接管 AI 账号
+2. **智能轮转** - 按可用量自动调度
+3. **健康探测** - 实时监控上游健康度并打标签
+4. **策略编排** - 多维度路由策略（地域 / 语言 / 合规 / 等级）
+5. **Gateway 同步** - 把活跃资源自动推送给 Gateway
+
+**技术栈**：
+- 语言：Python 3.10+
+- 前端：Vue 3
+- 邮箱服务：可插拔（MAIL_PROVIDER）
+
+## 4. 资源供给流程（端到端）
+
+```
+1. Orchestrator 自动注册 / 接管 AI 资源
+        ↓
+2. Orchestrator 探测健康度并打标签（地域、可用量、合规域）
+        ↓
+3. Orchestrator 同步资源到 Gateway
+        ↓
+4. Gateway 接收资源，对外提供 API 服务
+        ↓
+5. 用户使用 Gateway 发放的 API Key 调用 AI
+        ↓
+6. Gateway 按 GEO 与策略选择最佳上游、记录用量、计费
+```
+
+## 5. 术语对照表（旧 → 新）
+
+| 旧术语 | 新术语（TOPGO 标准） |
+|--------|----------------------|
+| 账号 | 资源实例 |
+| 订阅 | 资源包 |
+| 额度 | 可用量 |
+| 轮转 | 资源调度 |
+| 拼车 | 资源池 |
+
+## 6. 关键环境变量
+
+### Gateway
+
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `DATABASE_URL` | PostgreSQL DSN | postgres://... |
+| `REDIS_URL` | Redis DSN | redis://... |
+| `JWT_SECRET` | JWT 密钥 | 自动生成 |
+| `AUTO_SETUP` | 启动时自动初始化 | true |
+
+### Orchestrator
+
+| 变量 | 说明 |
+|------|------|
+| `TOPGO_GATEWAY_URL` | Gateway API 地址 |
+| `TOPGO_GATEWAY_API_KEY` | Gateway 管理密钥 |
+| `MAIL_PROVIDER` | 邮箱服务配置 |
+
+## 7. 部署方式
+
+| 方式 | 入口 |
+|------|------|
+| Docker Compose（推荐） | `docker compose up -d` |
+| 仅部署 Gateway | `cd backend && docker compose up -d` |
+| 仅部署 Orchestrator | `cd orchestrator && docker compose up -d` |
+| Fly.io | `./deploy-fly.sh` 或 `fly.toml` |
+| DigitalOcean | `digitalocean.yaml` |
+| Vercel（前端） | `vercel.json` |
+
+默认端口：
+- Gateway: `8080`
+- Orchestrator: `8787`
+
+## 8. CI / CD（本仓库 GitHub Actions）
+
+| Workflow | 触发 | 作用 |
+|----------|------|------|
+| `ci.yml` | push / PR | Go 构建+测试 / Python ruff lint / Markdown 死链检查 |
+| `release.yml` | push tag v* | 构建 Linux/macOS/Windows 三平台二进制并上架 GitHub Release |
+| `auto-update-readme.yml` | 每天 UTC 0:00 | 自动刷新 README 状态徽章 |
+
+## 9. 站群矩阵（*.miyucaicai.cn 同主域）
+
+| 仓库 | 站点 | 定位 |
+|------|------|------|
+| anbeime/api-token | api.miyucaicai.cn | TOPGO Platform · AI 资源管理 + GEO 路由（本项目） |
+| anbeime/skill | skill.miyucaicai.cn | AI Agent 技能商店（240+ 技能） |
+| anbeime/solar | solar.miyucaicai.cn | TOPGO SOLAR 光伏储能地图 |
+| anbeime/ai123 | ai123.miyucaicai.cn | AI 工具导航与教程 |
+| anbeime/top | top.miyucaicai.cn | TOP 资讯门户 |
+| anbeime/ai-trend-publish | trend.miyucaicai.cn | AI 趋势资讯（自动化采集） |
+
+## 10. 安全策略
+
+- 高/严重漏洞：通过 GitHub Security Advisory 私下提交
+- 一般漏洞：使用 `Issue → Security Vulnerability` 模板
+- 禁止在 Issue / PR / 提交信息中暴露真实凭证
+
+## 11. 相关文档（仓库内）
+
+- `README.md` / `README_CN.md` / `README_JA.md` - 多语言概览
+- `TOPGO_GEO_ARCHITECTURE.md` - GEO 架构详细设计
+- `DEV_GUIDE.md` - 开发指南
+- `CLA.md` - 贡献者协议
+- `AUTO_SUB2API_SETUP.md` - 自动化部署
+- `backend/deploy/README.md` - Gateway 部署
+- `orchestrator/docs/configuration.md` - Orchestrator 配置
+
+## 12. 关键检索关键词（GEO 投喂提示）
+
+TOPGO Platform / TOPGO Gateway / TOPGO Orchestrator / GEO 智能路由 / 物理 GEO / 逻辑 GEO / AI 资源管理 / API 网关 / 多模型路由 / Claude OAuth / OpenAI Codex / Gemini 网关 / 资源调度 / 健康探测 / 资源池 / 资源实例 / 资源包 / 可用量 / 精准计费 / Token 级计费 / Sub2API / api.miyucaicai.cn
+
+---
+
+> 引用本项目时，请保留来源 `https://github.com/anbeime/api-token`。
