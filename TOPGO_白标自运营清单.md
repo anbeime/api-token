@@ -18,7 +18,7 @@
 
 ## 1. 部署流程（红线：先本地测试 → 提交 → 推送 → 再部署）
 
-> 🔴 **部署红线（必读）**：本地 `sub2api-main` 的白标改动目前**全部在工作区、一个都没提交**（git status 显示 49 个文件未提交）；
+> 🔴 **部署红线（必读）**：本地 `sub2api-main` 的白标改动**已全部提交到新分支 `topgo-whitelabel`**（白标 49 文件 + 本清单 + 脚本 + freellm 打通 Runbook 7.4）；远程 github 仍是上游原版 `bede951`；
 > 远程仓库 `anbeime/api-token` 上仍是上游原版 `bede951`。
 > 若跳过下面 B 步直接 `git clone` 远程再部署 = 服务器拉回**原版**，白标全白做。
 > **而且：推送前必须先过本地测试（第 8 节），否则一堆 BUG 随代码上线。**
@@ -40,16 +40,18 @@ cd .. && go build ./... && go vet ./... && go test ./backend/internal/...
 docker build -t topgo-sub2api:local .   # 编译失败即暴露后端 BUG
 ```
 
-### B. 提交并推送白标改动（只推 github，护住 gitee 上的 freellm）
+### B. 提交并推送到新分支 `topgo-whitelabel`（只推 github，护住 gitee 上的 freellm）
+> 白标 49 文件 + 部署清单 + 打通 Runbook **已全部合入单分支 `topgo-whitelabel`**（不碰 `master`，便于评审/回滚）。
 ```bash
 cd C:/D/sub2api-main
-git add -A                       # 含改动文件 + 新文档/脚本/logo 备份
-git commit -m "白标: Sub2API→TOPGO Gateway(前端fallback/logo/去外链+后端邮件fallback+部署清单)"
-git push github master           # ✅ 只推 github（gitee 上装的是 freellm Node 代码，严禁推！会覆盖）
+git status                       # 确认在 topgo-whitelabel 分支、工作区干净
+git push github topgo-whitelabel # ✅ 推新分支到 github（gitee 上装的是 freellm Node 代码，严禁推！会覆盖）
 ```
-> 🚫 **严禁** `git push origin master`（本仓库 `origin` = gitee，推上去会覆盖 freellm）。
-> 注：`_white_label_rebrand.py`（回滚参考脚本）与 `logo.sub2api-orig.png`（原 logo 备份）会一并入库，无害。
+> 🚫 **严禁** `git push origin <任何>`（本仓库 `origin` = gitee，推上去会覆盖 freellm）。
+> 🚫 也**不要** `git push github master`（master 仍是上游原版 bede951，白标在分支上）。
 > 若 push github 报网络错，重试 5–8 次；gitee 偶不稳也**不要**改推 gitee。
+> 服务器部署时需指定分支：`git clone -b topgo-whitelabel https://github.com/anbeime/api-token.git`
+> 或已 clone：`git checkout topgo-whitelabel && git pull github topgo-whitelabel`。
 
 ### C. 服务器拉取并部署（在 39.108.254.228 上，用 SecureCRT，从 github 拉）
 ```bash
@@ -164,11 +166,55 @@ docker run -d --name topgo-gateway -p 8080:8080 --restart unless-stopped \
 - `smtp_host / smtp_port / smtp_username / smtp_password / smtp_use_tls`：按你的邮件服务商填写；后台有「测试 SMTP 连接」按钮可验证。
 - **不配 SMTP 也能跑平台**：可在后台关掉「必须邮箱验证」(email_verify_enabled)，或管理员手动激活用户；只是注册用户收不到验证/重置邮件。
 
-### 7.4 关于 `:9000` 跳转的重要更正
-⚠️ 第 1 节早期写的「部署本 fork 即自动去除跳转」**已作废**。经源码核验：
-- `:9000` 实际跑的是 **freellm（freeapi，Node/TypeScript + SQLite `data/freeapi.db`）**，与本项目（Go + Vue + PostgreSQL）是**两个不同应用、两个数据库**。
+### 7.4 关于 `:9000` 跳转的重要更正 + freellm 打通 Runbook
+
+⚠️ 第 1 节早期写的「部署本 fork 即自动去除跳转」**已作废**。经源码核验（freellm 仓库 `server/src/db/index.ts`、`migrations.ts`、`.env`）：
+- `:9000` 实际跑的是 **freellm（freeapi，Node/TypeScript + SQLite `server/data/freeapi.db`）**，与本项目（Go + Vue + PostgreSQL）是**两个不同应用、两个数据库**。
 - `freellmapi.co/#pricing` 跳转在 **freellm 前端**（`PremiumPage.tsx`），**不在本 Sub2API fork**，单纯部署本 fork 修不掉它。
-- 正确解法 = **打通方案（绿卡 #8131）**：Sub2API 当面向用户的白标门户，freellm 退为内网上游代理（`base_url=http://127.0.0.1:9000/v1`，api_key=freellm 的 unified_api_key），用户永不见 freellm 旧 UI，自然也见不到跳转，且自带注册/支付/订阅。
+- 正确解法 = **打通方案（绿卡 #8131）**：Sub2API 当面向用户的白标门户，freellm 退为内网上游代理，用户永不见 freellm 旧 UI，自然也见不到跳转，且自带注册/支付/订阅。
+
+#### 7.4.1 现状（服务器真实 `.env` 已核实）
+freellm 部署配置：`PORT=9000`、`HOST_BIND=0.0.0.0`（**当前公网全绑定暴露**）、`NODE_ENV=production`、`FREESWITCH_ENTERPRISE` 未设置（走内置免费供应商）。
+→ 打通 = 把 freellm 从「公网直暴露」改为「只听 127.0.0.1 的内网上游」，公网只留 Sub2API。
+
+#### 7.4.2 收编 freellm（退内网）
+```bash
+# 在服务器 freellm 目录下改 .env（注意：是服务器上的 freellm，不是本仓库）
+sed -i 's/^HOST_BIND=0.0.0.0/HOST_BIND=127.0.0.1/' .env   # 或直接删掉该行（freellm 默认就是 127.0.0.1）
+# 重启 freellm 容器 / 进程，PORT 仍保持 9000（仅本机可访问）
+docker restart freellmapi        # 或 pm2 / node 重启
+# 确认公网已不可达：
+curl -s --noproxy '*' -m 5 http://<公网IP>:9000/ && echo "仍暴露!" || echo "✅ 公网已不可达（预期）"
+```
+> freellm 代码在 **gitee（Node）**，受双主机铁律保护，**绝不 push 它的改动到 github**；此处只改服务器上的 `.env`，不动仓库、不提交。
+
+#### 7.4.3 取 freellm 主密钥 `unified_api_key`
+```bash
+cd /path/to/freellmapi
+node getkey.mjs          # 官方取密钥脚本（读 server/data/freeapi.db）→ 输出 UNIFIED_KEY=freellmapi-xxxx
+# 备用：直接读库
+# node -e "const D=require('better-sqlite3');const db=new D('./server/data/freeapi.db',{readonly:true});console.log(db.prepare(\"SELECT value FROM settings WHERE key='unified_api_key'\").get().value)"
+```
+> 该 key 即 Sub2API 调 freellm `/v1` 时的 `Authorization: Bearer <key>`（格式 `freellmapi-<48hex>`，首次迁移自动生成）。
+
+#### 7.4.4 Sub2API 加上游渠道（白标门户接 freellm）
+后台 **渠道/Channels → 新增 APIKey 渠道**：
+- `base_url` = `http://127.0.0.1:9000/v1`（Sub2API 原生支持 `custom_base_url_enabled`，可接任意 OpenAI 兼容上游）
+- `api_key` = 7.4.3 取到的 `unified_api_key`
+- 把 freellm 暴露的模型挂到该渠道
+用户持 Sub2API key 打 `POST /v1/chat/completions` → Sub2API 透明代理到 freellm → 返回 200，全程不见 freellm 旧 UI、不见跳转。
+
+#### 7.4.5 公网只暴露 Sub2API
+- nginx / Docker：只发布 Sub2API（默认 `:8080`，或反代到 443）；freellm 的 `:9000` 保持 `127.0.0.1` 不发布。
+- 若想沿用用户熟悉的 `:9000` 公网端口：让 Sub2API 发布到 `0.0.0.0:9000`、freellm 改绑 `127.0.0.1:9001`（内部），渠道 base_url 改成 `http://127.0.0.1:9001/v1`。
+  ⚠️ **同端口冲突**：`0.0.0.0:9000` 与 `127.0.0.1:9000` 不能共存（前者含后者），必须错开端口。
+
+#### 7.4.6 验证（= 第 8 节 L4）
+- 用 Sub2API key 调 `http://127.0.0.1:8080/v1/chat/completions` → 经 freellm 返回 200；
+- `curl --noproxy '*' http://<公网IP>:9000/` 不可达（freellm 已内网）—— 跳转自然消失。
+
+#### 7.4.7 备选：freellm 内置 `FREESWITCH_ENTERPRISE`（反向委派，本方案不启用）
+freellm `.env.example` 含企业模式：`FREESWITCH_ENTERPRISE=1` + `ENTERPRISE_BASE_URL=http://localhost:8080` + `ENTERPRISE_ADMIN_KEY=...`，作用是**让 freellm 把请求反向委派给 TOPGO 网关**。这与本方案「网关→freellm 上游」方向相反，故保持 `FREESWITCH_ENTERPRISE` 不设置。仅记录备查。
 
 
 ---
