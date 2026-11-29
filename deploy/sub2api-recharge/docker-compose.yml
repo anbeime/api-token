@@ -1,0 +1,148 @@
+# =============================================================================
+# sub2api (TOPGO Platform) — 部署套件 v2
+# 基于官方 deploy/docker-compose.yml 改造，改动点见 "### V2" 注释
+# 用法: docker compose up -d    (与 .env 同目录)
+# =============================================================================
+services:
+  sub2api:
+    # 【红标 2026-11-29】Docker Hub 国内超时，改从加速源拉取（manifest 实测含 linux/amd64）
+    # 1ms.run 走自有 CDN; 若仍失败, 换 docker.m.daocloud.io/weishaw/sub2api:latest
+    image: docker.1ms.run/weishaw/sub2api:latest
+    container_name: sub2api
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    ports:
+      # ### V2: 只绑 127.0.0.1，公网入口交给 nginx(443)，不裸奔 8080
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    volumes:
+      - sub2api_data:/app/data
+    environment:
+      - AUTO_SETUP=true
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - SERVER_MODE=${SERVER_MODE:-release}
+      # ### V2: 必须 standard，SIMPLE 会禁用计费/配额（本项目核心就是管配额）
+      - RUN_MODE=${RUN_MODE:-standard}
+
+      # ### V2: 注意！AUTO_SETUP 只认 *_HOST/*_PORT/*_USER/*_PASSWORD 形式，
+      # ###     不认 DATABASE_URL / REDIS_URL（backend/internal/setup/setup.go:549/557）
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=${POSTGRES_USER:-sub2api}
+      - DATABASE_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      - DATABASE_DBNAME=${POSTGRES_DB:-sub2api}
+      - DATABASE_SSLMODE=disable
+      - DATABASE_MAX_OPEN_CONNS=50
+      - DATABASE_MAX_IDLE_CONNS=10
+
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_DB=${REDIS_DB:-0}
+      - REDIS_POOL_SIZE=1024
+      - REDIS_MIN_IDLE_CONNS=10
+      - REDIS_ENABLE_TLS=false
+
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@miyucaicai.cn}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - JWT_EXPIRE_HOUR=${JWT_EXPIRE_HOUR:-24}
+      - TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY:-}
+      - TZ=${TZ:-Asia/Shanghai}
+
+      # ### V2 新增: 上游 URL 安全开关（默认会把 http:// 上游直接拒掉）
+      # ### 依据: backend/internal/util/urlvalidator/validator.go:88
+      # ###       ValidateURLFormat 在 allowInsecureHTTP=false 时只接受 https
+      # ### 方案A(推荐, 走 docker0 内网): 以下两项设 true
+      # ### 方案B(走 https 反代): 两项保持 false，base_url 用 https://fs.miyucaicai.cn
+      - SECURITY_URL_ALLOWLIST_ENABLED=${SECURITY_URL_ALLOWLIST_ENABLED:-false}
+      - SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP=${SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP:-true}
+      - SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS=${SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS:-true}
+      - SECURITY_URL_ALLOWLIST_UPSTREAM_HOSTS=${SECURITY_URL_ALLOWLIST_UPSTREAM_HOSTS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sub2api-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: sub2api-postgres
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      # postgres:18-alpine 默认 PGDATA 在匿名卷内，不显式设置会导致
+      # docker compose down/up 后 initdb 重新初始化 → 数据全丢（官方已知坑）
+      - PGDATA=/var/lib/postgresql/data
+      - POSTGRES_USER=${POSTGRES_USER:-sub2api}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      - POSTGRES_DB=${POSTGRES_DB:-sub2api}
+      - TZ=${TZ:-Asia/Shanghai}
+    networks:
+      - sub2api-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sub2api} -d ${POSTGRES_DB:-sub2api}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # ### V2: 官方模板把 5432 映射到 0.0.0.0，公网 ECS 上等于裸奔数据库 → 已删除 ports
+
+  redis:
+    image: redis:8-alpine
+    container_name: sub2api-redis
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    volumes:
+      - redis_data:/data
+    command: >
+      sh -c '
+        redis-server
+        --save 60 1
+        --appendonly yes
+        --appendfsync everysec
+        ${REDIS_PASSWORD:+--requirepass "$REDIS_PASSWORD"}'
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - REDISCLI_AUTH=${REDIS_PASSWORD:-}
+    networks:
+      - sub2api-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    # ### V2: 同上，6379 不暴露宿主机
+
+volumes:
+  sub2api_data:
+    driver: local
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  sub2api-network:
+    driver: bridge
