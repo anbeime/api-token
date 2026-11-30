@@ -30,26 +30,31 @@ TOPGO Platform 是企业级一体化 AI 资源管理平台，整合了 **智能�
 
 ### 核心架构
 
+TOPGO 采用 **数据平面 / 控制平面分离** 的企业级架构。当前已实现并部署的是
+Gateway 数据平面（Go），它已内建调度、健康探测与策略编排能力；Orchestrator
+作为独立的控制平面（Python）在 roadmap 中，用于跨实例的资源注册与全局编排。
+
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                   TOPGO Platform                        │
 ├─────────────────────────────────────────────────────────┤
-│  ┌─────────────────────┐    ┌─────────────────────────┐ │
-│  │  TOPGO Orchestrator │───→│   TOPGO Gateway        │ │
-│  │    (调度引擎)       │    │     (统一网关)          │ │
-│  │                     │    │                         │ │
-│  │ • 资源自动注册      │    │ • 智能路由              │ │
-│  │ • 健康探测与轮转    │    │ • 精准计费              │ │
-│  │ • 多维标签管理      │    │ • 用户管理              │ │
-│  │ • 策略编排          │    │ • 负载均衡              │ │
-│  └─────────────────────┘    └─────────────────────────┘ │
+│  ┌─────────────────────────┐  ┌──────────────────────┐  │
+│  │  TOPGO Gateway (已实现) │←─│ TOPGO Orchestrator   │  │
+│  │  数据平面 · Go + Vue    │  │ 控制平面 · Roadmap   │  │
+│  │                         │  │                      │  │
+│  │ • 智能路由 (GEO)        │  │ • 跨实例资源注册     │  │
+│  │ • 调度 / 健康探测       │  │ • 全局策略编排       │  │
+│  │ • FreeLLM 代理层        │  │ • 资源池同步         │  │
+│  │   (压缩 + 免费源池)     │  │                      │  │
+│  │ • 精准计费 / 用户管理   │  │                      │  │
+│  └─────────────────────────┘  └──────────────────────┘  │
 └─────────────────────────────────────────────────────────┘
 ```
 
-| 组件 | 技术栈 | 功能 |
-|------|--------|------|
-| **Gateway** | Go + Vue | API 网关、计费、用户管理 |
-| **Orchestrator** | Python + Vue | 资源调度、轮转、同步 |
+| 组件 | 技术栈 | 状态 | 功能 |
+|------|--------|------|------|
+| **Gateway** | Go + Vue | ✅ 已实现 | 智能路由、调度、计费、用户管理、FreeLLM 代理层 |
+| **Orchestrator** | Python + Vue | 🚧 Roadmap | 跨实例资源注册、全局策略编排、资源池同步 |
 
 ## 快速部署
 
@@ -82,19 +87,21 @@ docker compose up -d
 
 ## 核心功能
 
-### TOPGO Gateway (统一API网关)
+### TOPGO Gateway (统一API网关 · 已实现)
 - **多模型支持** - Claude、OpenAI (Codex)、Gemini
 - **资源凭证管理** - OAuth、API Key
 - **精准计费** - 用量级别追踪
 - **智能路由** - 基于 GEO 的动态路由
 - **用户管理** - API Key、套餐、充值
 
-### TOPGO Orchestrator (智能调度引擎)
-- **自动注册** - 自动创建 AI 账号
-- **智能轮转** - 按可用量自动调度
-- **健康探测** - 实时监控资源状态
-- **策略编排** - 多维度路由策略
-- **Gateway 同步** - 自动推送资源到网关
+### FreeLLM 代理层 (Gateway 内建)
+借鉴 OmniRoute 的免费源 + 压缩思路，企业级落地：
+- **免费源池** - 内置 10+ 免费 / 免费层 provider 种子清单（Pollinations/Groq/Gemini/Cerebras/SambaNova/DeepSeek/Mistral/Together/OpenRouter/Kiro），复用 `channel_monitor` 自动探活，按 `cost_tier=free` 打标
+- **Token 压缩** - Go 原生可插拔引擎（`internal/service/compression`），Lite/Standard/Aggressive 三档，规则引擎对标 OmniRoute 的 Caveman，省 15-70%，代码块自动保护
+- **Model 级 failover** (Roadmap) - 在现有 `group_model_routing` 上加同模型 fallback 链 + 8ms 超时切换
+
+### TOPGO Orchestrator (控制平面 · Roadmap)
+Gateway 已内建调度 / 健康探测 / 策略编排；Orchestrator 将这些能力抽取为独立控制平面，支持跨实例资源注册与全局编排。
 
 ## 资源供给流程
 
@@ -114,20 +121,24 @@ docker compose up -d
 
 ```
 api-token/
-├── backend/              # TOPGO Gateway (Go)
-│   ├── cmd/server/       # 主入口
-│   ├── internal/         # 核心逻辑
-│   ├── frontend/         # Vue 前端
-│   └── deploy/           # 部署配置
+├── backend/                        # TOPGO Gateway (Go)
+│   ├── cmd/server/                 # 主入口
+│   ├── internal/
+│   │   ├── service/
+│   │   │   ├── compression/        # FreeLLM 代理层 · Token 压缩 (新)
+│   │   │   ├── freellm/            # FreeLLM 代理层 · 免费源池 seed (新)
+│   │   │   ├── channel.go          # 渠道管理 + channel_monitor 探活
+│   │   │   ├── scheduler_*.go      # 调度 / 轮转 / fallback
+│   │   │   └── openai_gateway_*.go # 统一 ingress
+│   │   ├── ent/                    # ORM (entgo)
+│   │   └── server/                 # 路由 / 中间件
+│   ├── frontend/                   # Vue 前端
+│   └── deploy/                     # 部署配置
 │
-├── orchestrator/         # TOPGO Orchestrator (Python)
-│   ├── src/              # 核心逻辑
-│   ├── web/              # Vue 前端
-│   └── docs/             # 文档
-│
-├── docs/                 # 公共文档
-├── deploy/               # 公共部署配置
-└── docker-compose.yml    # 一体化部署
+├── orchestrator/                   # TOPGO Orchestrator (Python) · 🚧 Roadmap
+├── docs/                           # 公共文档
+├── deploy/                         # 公共部署配置
+└── docker-compose.yml              # 一体化部署
 ```
 
 ## 环境配置
@@ -160,8 +171,24 @@ api-token/
 ## 文档
 
 - [GEO 智能路由架构](TOPGO_GEO_ARCHITECTURE.md)
+- [FreeLLM 代理层设计](TOPGO_FREELLM_PROXY.md)
 - [Gateway 部署指南](backend/deploy/README.md)
-- [Orchestrator 配置说明](orchestrator/docs/configuration.md)
+
+## 与 OmniRoute 的对位与借鉴
+
+同赛道（LLM 路由/网关），受众错开，不重复收录：
+
+| 维度 | TOPGO Platform | OmniRoute |
+|------|----------------|-----------|
+| 定位 | 企业级 AI 资源管理（数据/控制平面分离） | 个人/开发者免费路由 |
+| 技术栈 | Go Gateway + Vue（Orchestrator Python roadmap） | 100% TypeScript |
+| 免费源 | FreeLLM 代理层 · 10+ provider 种子池，复用 channel_monitor 探活 | 90+ 免费层 / 11 家永久免费 |
+| failover | GEO 智能路由（地域级）+ Model 级 fallback (roadmap) | 4-tier auto-fallback (Subscription→API Key→Cheap→Free) |
+| token 优化 | Go 原生压缩（Lite/Standard/Aggressive，规则引擎对标 Caveman） | RTK + Caveman + LLMLingua-2，省 15-95% |
+| 企业功能 | 多租户、计费、OAuth、资源池轮转、套餐充值 | 无 |
+
+> OmniRoute 的免费源清单 / 多级 failover / 压缩三点已反哺 TOPGO 的 FreeLLM 代理层，
+> 详见 [TOPGO_FREELLM_PROXY.md](TOPGO_FREELLM_PROXY.md)。
 
 ## 许可证
 
